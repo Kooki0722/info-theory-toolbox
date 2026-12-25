@@ -2,6 +2,8 @@
 
 信息论与编码课程实践项目。第 5 周的主题是**应用开发（一）：哈夫曼编码器**——把代码写成模块，用 pytest 自动化测试检验它，并用 Git 管理，从“脚本”走向“可复现的科研代码”。
 
+> 仓库地址：https://github.com/Kooki0722/info-theory-toolbox
+
 ## 目录结构
 
 ```
@@ -21,16 +23,53 @@ info-theory-toolbox/
 
 - Python >= 3.10（开发与验证环境：Python 3.12）
 - pytest（`pip install pytest`）
+- Git（克隆仓库用）
 
-## 运行测试
+## 快速开始
 
-在仓库根目录执行：
+1. 获取代码（已在本机 `D:\info\theory\toolbox` 时可跳过）：
+
+   ```bash
+   git clone https://github.com/Kooki0722/info-theory-toolbox.git
+   cd info-theory-toolbox
+   ```
+
+2. 安装测试依赖：
+
+   ```bash
+   pip install pytest
+   # 或指定解释器：py -3.12 -m pip install pytest
+   ```
+
+3. 运行测试（在仓库根目录执行）：
+
+   ```bash
+   pytest -v
+   ```
+
+   预期结果：**20 passed**，末尾类似：
+
+   ```
+   tests/test_huffman.py::test_code_lengths_match_textbook PASSED
+   ...
+   tests/test_huffman.py::test_file_pipeline_build_code_and_roundtrip PASSED
+   ====================== 20 passed in 0.38s =======================
+   ```
+
+`pyproject.toml` 已配置 `testpaths = ["tests"]` 与 `pythonpath = ["."]`，因此无需安装本包，也无需手动设置 `PYTHONPATH`。
+
+常用测试命令（任选）：
 
 ```bash
-pytest
+pytest                                                   # 运行全部测试（简版输出）
+pytest -v                                                # 显示每个用例名称与结果
+pytest tests/test_huffman.py                             # 只运行哈夫曼测试文件
+pytest tests/test_huffman.py::test_code_lengths_match_textbook   # 只运行单个用例
+pytest -k "single or empty"                              # 按名称关键词筛选
+py -3.12 -m pytest -v                                    # 终端找不到 pytest 命令时使用
 ```
 
-`pyproject.toml` 已配置 `testpaths = ["tests"]` 与 `pythonpath = ["."]`，因此无需安装包，也无需手动设置 `PYTHONPATH`。
+排查提示：若提示 `pytest 不是内部或外部命令`，请重开终端（PATH 需刷新）或改用 `py -3.12 -m pytest`；若提示 `No module named pytest`，说明用错了解释器，请用安装 pytest 的同一个 Python 运行。
 
 ## 使用示例
 
