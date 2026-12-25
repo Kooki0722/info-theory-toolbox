@@ -98,13 +98,49 @@ def build_code(freq):
 
 
 def encode(text, codes):
-    """按码表把文本编码为比特串；空文本返回空串。"""
-    raise NotImplementedError
+    """按码表把文本编码为比特串；空文本返回空串。
+
+    遇到码表中不存在的符号时抛 ``ValueError``。
+    """
+    if not text:
+        return ""
+    parts = []
+    for symbol in text:
+        try:
+            parts.append(codes[symbol])
+        except KeyError:
+            raise ValueError(f"符号 {symbol!r} 不在码表中") from None
+    return "".join(parts)
 
 
 def decode(bits, codes):
-    """按码表把比特串解码还原为文本；空串返回空串。"""
-    raise NotImplementedError
+    """按码表把比特串解码还原为文本；空串返回空串。
+
+    码表是前缀码时逐位累积，匹配到码字就输出对应符号。
+    遇到非 ``0``/``1`` 字符、重复码字或无法匹配的尾部时抛 ``ValueError``。
+    """
+    if not bits:
+        return ""
+    reverse = {}
+    for symbol, code in codes.items():
+        if not code:
+            raise ValueError(f"符号 {symbol!r} 的码字为空，无法解码")
+        if code in reverse:
+            raise ValueError(f"码表中存在重复码字 {code!r}，无法唯一解码")
+        reverse[code] = symbol
+
+    decoded = []
+    buffer = ""
+    for bit in bits:
+        if bit not in ("0", "1"):
+            raise ValueError(f"比特串含非法字符 {bit!r}")
+        buffer += bit
+        if buffer in reverse:
+            decoded.append(reverse[buffer])
+            buffer = ""
+    if buffer:
+        raise ValueError(f"比特串末尾存在无法解码的片段 {buffer!r}")
+    return "".join(decoded)
 
 
 def average_length(freq, codes):
