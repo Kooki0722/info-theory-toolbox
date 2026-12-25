@@ -7,15 +7,19 @@ from __future__ import annotations
 
 import heapq
 import math
+from collections import Counter
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 
 __all__ = [
     "average_length",
     "build_code",
+    "count_frequencies",
     "decode",
     "efficiency",
     "encode",
     "entropy",
+    "read_text",
 ]
 
 
@@ -168,3 +172,23 @@ def efficiency(freq, codes):
     if avg <= 0:
         raise ValueError("平均码长为 0，无法计算编码效率")
     return entropy(freq) / avg
+
+
+def read_text(path, encoding="utf-8"):
+    """从文件读入文本并返回全部内容。
+
+    默认按 UTF-8 解码，读取时把换行符统一为 LF；
+    其他编码（如 GBK）可通过 ``encoding`` 参数指定。
+    文件不存在时抛 ``FileNotFoundError``，解码失败时抛 ``UnicodeDecodeError``。
+    """
+    return Path(path).read_text(encoding=encoding)
+
+
+def count_frequencies(text):
+    """统计文本中每个字符出现的次数（频数），返回 ``{字符: 次数}``。
+
+    空文本返回空字典。结果按次数从高到低、次数相同按字符排序，便于查看；
+    频数可直接作为权重传给 ``build_code``（内部会按总次数归一化）。
+    """
+    counts = Counter(text)
+    return dict(sorted(counts.items(), key=lambda item: (-item[1], item[0])))

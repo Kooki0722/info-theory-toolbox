@@ -55,6 +55,21 @@ assert decode(bits, codes) == "ABACABADABAE"     # 编码后再解码必须还�
 
 > **关于码字不唯一**：哈夫曼码的左右分支可以交换 0/1，相同概率的合并顺序也可以不同，所以具体码字不是唯一的。但码长、平均码长和编码效率是确定的。因此测试**只判断码长、平均码长与效率，不断言具体码字**。
 
+### 从文件读入并统计字符频率
+
+```python
+from huffman import build_code, count_frequencies, decode, encode, read_text
+
+text = read_text("message.txt")        # 读入文本（默认 UTF-8，可传 encoding="gbk"）
+freq = count_frequencies(text)         # 统计每个字符出现次数，如 {'A': 6, 'B': 3, ...}
+codes = build_code(freq)               # 频数可直接作为权重，内部按总次数归一化
+bits = encode(text, codes)
+assert decode(bits, codes) == text
+```
+
+- `count_frequencies` 统计的是**字符频数**（出现次数）；空文本返回 `{}`，不能直接用于建码表。
+- `read_text` 默认按 UTF-8 解码，换行符统一为 LF；读 GBK 文件时写 `read_text(path, encoding="gbk")`。
+
 ## 接口说明
 
 | 函数 | 说明 |
@@ -65,6 +80,8 @@ assert decode(bits, codes) == "ABACABADABAE"     # 编码后再解码必须还�
 | `average_length(freq, codes)` | 计算平均码长 $L = \sum_i p_i l_i$（与 `freq` 使用同一套权重，内部按总权重归一化）。 |
 | `entropy(freq)` | 计算信源熵 $H = -\sum_i p_i \log_2 p_i$（bit/符号）。 |
 | `efficiency(freq, codes)` | 计算编码效率 $H / L$，返回 0～1 之间的比值（乘 100 即百分数）。 |
+| `read_text(path, encoding="utf-8")` | 从文件读入全部文本；默认 UTF-8，读取时把换行统一为 LF；文件不存在抛 `FileNotFoundError`，解码失败抛 `UnicodeDecodeError`。 |
+| `count_frequencies(text)` | 统计每个字符出现的次数（频数），返回 `{字符: 次数}`；按次数从高到低、次数相同按字符排序；空文本返回 `{}`。 |
 
 ## 设计约定（边界情况）
 
@@ -77,6 +94,9 @@ assert decode(bits, codes) == "ABACABADABAE"     # 编码后再解码必须还�
 | 负数、非有限值、总权重为 0 | 抛 `ValueError` / `TypeError` | 不是合法的概率或频率分布。 |
 | 概率之和不为 1 | 按总权重归一化后计算 | 输入也可以是频数（如字符出现次数），与概率分布等价。 |
 | 相同概率的合并顺序 | 用插入顺序计数保证结果确定 | 同一输入每次运行得到相同码表，便于复现与调试；但不同实现之间码字仍可能不同。 |
+| 空文本统计频率 `count_frequencies("")` | 返回 `{}` | 没有字符就没有频数；`{}` 传给 `build_code` 会抛 `ValueError`，正好阻止对空文本建码表。 |
+| 频数作为权重 | 频数可直接传给 `build_code` / `entropy` / `average_length` | 这些函数内部按权重总和归一化，字符出现次数与概率分布等价。 |
+| 文件编码与换行 | 默认 UTF-8、换行统一为 LF，可用 `encoding` 指定其他编码 | 跨平台统计一致：Windows 的 CRLF 换行不会把 `\r` 多算成一个字符；GBK 文件显式传 `encoding="gbk"`。 |
 
 ## 测试用例（标准答案来自课件）
 
@@ -89,6 +109,9 @@ assert decode(bits, codes) == "ABACABADABAE"     # 编码后再解码必须还�
 | 前缀码性质 | 任一码字都不是另一码字的前缀 | 保证解码无歧义 |
 | 空输入 | 空分布抛 `ValueError`；空文本编解码均为 `""` | 见上方设计约定 |
 | 只有一种符号 | 码长 1，平均码长 1.0，效率 0%，往返可还原 | 见上方设计约定 |
+| 字符频率统计 | `"abracadabra"` → `a:5, b:2, r:2, c:1, d:1`；空文本 → `{}` | 频数统计与空文本约定 |
+| 文件读取 | UTF-8 文本、GBK 文件均能正确读入；缺失文件抛 `FileNotFoundError` | `read_text(encoding=...)` |
+| 文件端到端 | 读文件 → 统计频数 → 建码表 → 编码 → 解码还原原文 | 频数作为权重、码长 `[1,2,3,4,4]` |
 
 权重序列 `[0.4, 0.3, 0.15, 0.1, 0.05]` 与课件中的概率分布等价，同样有一组测试覆盖。
 
@@ -101,6 +124,7 @@ assert decode(bits, codes) == "ABACABADABAE"     # 编码后再解码必须还�
 3. `test`：先写 `tests/test_huffman.py` 与模块接口骨架（此时测试应为失败/红灯）。
 4. `feat`：实现 `build_code` 建树与码长相关函数。
 5. `feat`：实现 `encode` / `decode`，全部测试转绿。
+6. `feat`：增加从文件读入文本与统计字符频率（`read_text`、`count_frequencies`）。
 
 ## 前几周资料
 

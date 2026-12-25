@@ -9,7 +9,16 @@
 
 import pytest
 
-from huffman import average_length, build_code, decode, efficiency, encode, entropy
+from huffman import (
+    average_length,
+    build_code,
+    count_frequencies,
+    decode,
+    efficiency,
+    encode,
+    entropy,
+    read_text,
+)
 
 # 课件中的概率分布
 FREQ = {"A": 0.4, "B": 0.3, "C": 0.15, "D": 0.1, "E": 0.05}
@@ -131,3 +140,67 @@ def test_single_symbol_average_length_and_efficiency(single_codes):
     assert entropy(SINGLE) == pytest.approx(0.0, abs=1e-12)
     assert average_length(SINGLE, single_codes) == pytest.approx(1.0)
     assert efficiency(SINGLE, single_codes) == pytest.approx(0.0, abs=1e-12)
+
+
+# ---------- 从文件读入文本、统计字符频率 ----------
+
+def test_count_frequencies_counts_characters():
+    """统计的是每个字符出现的次数（频数），包括重复字符与标点。"""
+    assert count_frequencies("abracadabra") == {
+        "a": 5,
+        "b": 2,
+        "r": 2,
+        "c": 1,
+        "d": 1,
+    }
+    assert count_frequencies("信息论，信息论") == {"信": 2, "息": 2, "论": 2, "，": 1}
+
+
+def test_count_frequencies_empty_text_returns_empty_dict():
+    """空文本没有任何字符，约定返回空字典；空字典不能直接建码表（会抛 ValueError）。"""
+    assert count_frequencies("") == {}
+    with pytest.raises(ValueError):
+        build_code(count_frequencies(""))
+
+
+def test_read_text_reads_utf8_file(tmp_path):
+    """默认按 UTF-8 读入整个文件，中文与换行都能正确保留。"""
+    path = tmp_path / "sample.txt"
+    content = "信息论\nabracadabra\n"
+    path.write_text(content, encoding="utf-8")
+
+    assert read_text(path) == content
+    assert count_frequencies(read_text(path))["a"] == 5
+    assert count_frequencies(read_text(path))["\n"] == 2
+
+
+def test_read_text_respects_encoding(tmp_path):
+    """GBK 等非 UTF-8 文件可通过 encoding 参数指定解码方式。"""
+    path = tmp_path / "gbk.txt"
+    content = "信息论与编码"
+    path.write_bytes(content.encode("gbk"))
+
+    assert read_text(path, encoding="gbk") == content
+
+
+def test_read_text_missing_file_raises(tmp_path):
+    """文件不存在时直接抛 FileNotFoundError，不吞掉错误。"""
+    with pytest.raises(FileNotFoundError):
+        read_text(tmp_path / "not-exist.txt")
+
+
+def test_file_pipeline_build_code_and_roundtrip(tmp_path):
+    """文件 → 读文本 → 统计频数 → 建码表 → 编码 → 解码，端到端还原原文。"""
+    path = tmp_path / "message.txt"
+    text = "ABACABADABAE"
+    path.write_text(text, encoding="utf-8")
+
+    loaded = read_text(path)
+    freq = count_frequencies(loaded)
+    assert sum(freq.values()) == len(text)
+
+    codes = build_code(freq)
+    assert sorted(len(code) for code in codes.values()) == [1, 2, 3, 4, 4]
+
+    bits = encode(loaded, codes)
+    assert decode(bits, codes) == text
