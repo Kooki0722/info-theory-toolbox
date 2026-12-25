@@ -1,0 +1,9 @@
+[project]
+name = "info-theory-toolbox"
+version = "0.1.0"
+description = "信息论与编码课程实践：哈夫曼编码器与测试"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
